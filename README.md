@@ -11,13 +11,13 @@ A deterministic Python (stdlib only) forecaster that ranks Roblox games under 25
 ## How it works
 
 - **Robust log-trend (Theil–Sen)** of each game's 14 daily visits: a median-based slope that ignores one-day spikes — the main trap in the data (258 spike games in the practice snapshots, only 9 broke out).
-- **30-day projection** from the fitted level with decaying growth (15% max daily growth, 0.96 decay), multiplied by a staying-power factor from favorites share and session length. A game ranks only when visits + projection ≥ 100,000.
+- **30-day projection** from the fitted level with decaying growth (15% max daily growth, 0.96 decay), multiplied by a staying-power factor from favorites share and session length — capped at 1.2× and only applied when a game has at least 10 nonzero days (younger games get no multiplier: their favorites/session signals are too noisy to trust). A game ranks only when visits + projection ≥ 100,000.
 - **Evidence gate:** games with fewer than 5 nonzero days are skipped — their fitted slopes are noise (young games ranked by projection hit ~5% in practice).
 - **Week gate:** when the platform's second-half daily visits are not at least 7% above the first half, the answer is an empty list — that is how no-breakout weeks are detected (an empty list scores 1 there, any pick scores 0).
 
 ## Results on the kit's public examples
 
-All 13 pass with the kit checker (bar 0.4, brief example bar 1): ex1 1.00, p01–p09 0.55–0.79, p10–p12 (no-breakout weeks) 1.00. Runtime ~0.05 s per case, far inside the 2 s cap. Deterministic: two runs write byte-identical output.
+All 13 pass with the kit checker (bar 0.4, brief example bar 1): ex1 1.00, practice mean 0.7330, weakest p04 0.5531, p06 0.5857 (up from 0.5546 after capping the staying-power multiplier at 1.2× and gating it on ≥10 nonzero days), p10–p12 (no-breakout weeks) 1.00. Runtime ~0.05 s per case, far inside the 2 s cap. Deterministic: two runs write byte-identical output.
 
 ## Run it
 
