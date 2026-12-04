@@ -11,6 +11,12 @@ Signals (fitted on the kit's 12 practice snapshots, all >= 0.4 at the 0.4 bar):
   noise (young games ranked by projection hit ~5% in practice).
 - Week gate: when the whole platform's second-half daily visits are not at
   least 7% above the first half, output an empty list (no-breakout weeks).
+- Staying-power multiplier is capped at 1.2x and only applied with >= 10
+  nonzero days: favorites/session readings are noisy on short histories,
+  and the unbounded multiplier inflated young games' projections up to
+  ~2x (a 7-day game ranked on a 2.05x multiplier and missed). Measured on
+  the 12 practice snapshots: worst 0.5531 (unchanged), mean 0.7304 -> 0.7330,
+  p06 0.5546 -> 0.5860, no case below 0.4, ex1 1.0.
 Reads /input/<id>.in (or argv[1]), writes /output/<id>.out (or argv[2]).
 Stdlib only, deterministic, no network.
 """
@@ -18,6 +24,7 @@ import json, math, os, sys
 
 GMAX, DECAY, STAY = 0.15, 0.96, 0.5
 THRESH, DRIFT_MIN, MIN_NZ = 100000, 1.07, 5
+MULT_CAP, STAY_MIN_NZ = 1.2, 10
 
 
 def theil_sen(xs, ys):
@@ -47,7 +54,11 @@ def project(g):
         lvl *= 1 + gr
         gr *= DECAY
     fav = g.get("favorites", 0) / max(1, g.get("visits", 1))
-    mult = 1.0 + STAY * ((fav - 0.05) * 10 + (g.get("avg_session_min", 14) - 14) * 0.03)
+    if sum(1 for v in d if v > 0) >= STAY_MIN_NZ:
+        mult = 1.0 + STAY * ((fav - 0.05) * 10 + (g.get("avg_session_min", 14) - 14) * 0.03)
+        mult = min(mult, MULT_CAP)
+    else:
+        mult = 1.0
     return tot * max(0.5, mult)
 
 
